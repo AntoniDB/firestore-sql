@@ -1,0 +1,175 @@
+// Esquema del almacén de la app (PostgreSQL en el VPS).
+// Firestore NO se modela aquí: esta base guarda solo datos propios de la app.
+// Ver docs/arquitectura.md, sección "Persistencia".
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Tablas de Better Auth ────────────────────────────────────────────────
+// Nombres y campos según el esquema base de Better Auth 1.7.
+// Si se agrega un plugin que extiende el esquema, regenerar con:
+//   npx @better-auth/cli generate --config src/infraestructura/autenticacion/auth.ts
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  conexiones        Conexion[]
+  consultasGuardadas ConsultaGuardada[]
+  historial         HistorialConsulta[]
+  auditoria         Auditoria[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ─── Tablas de la app ─────────────────────────────────────────────────────
+
+enum TipoConexion {
+  EMULADOR
+  PRODUCCION
+}
+
+enum EdicionFirestore {
+  STANDARD
+  ENTERPRISE
+  DESCONOCIDA
+}
+
+/// Una base Firestore a la que la app puede conectarse.
+/// La cuenta de servicio se guarda cifrada (AES-256-GCM); nunca en claro.
+model Conexion {
+  id                String           @id @default(cuid())
+  nombre            String
+  tipo              TipoConexion
+  projectId         String
+  databaseId        String           @default("(default)")
+  /// Solo para EMULADOR: host:puerto dentro de la red interna de Docker.
+  emuladorHost      String?
+  /// Solo para PRODUCCION: JSON de la cuenta de servicio cifrado (formato v1:iv:tag:datos).
+  credencialCifrada String?
+  edicion           EdicionFirestore @default(DESCONOCIDA)
+  /// Se detecta al conectar; se guarda para no consultar la API cada vez.
+  edicionDetectadaEn DateTime?
+  soloLectura       Boolean          @default(true)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  usuarioId String
+  usuario   User   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  consultasGuardadas ConsultaGuardada[]
+  historial          HistorialConsulta[]
+  auditoria          Auditoria[]
+
+  @@unique([usuarioId, nombre])
+  @@map("conexion")
+}
+
+model ConsultaGuardada {
+  id        String   @id @default(cuid())
+  nombre    String
+  texto     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  usuarioId  String
+  usuario    User      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  conexionId String?
+  conexion   Conexion? @relation(fields: [conexionId], references: [id], onDelete: SetNull)
+
+  @@map("consulta_guardada")
+}
+
+model HistorialConsulta {
+  id               String   @id @default(cuid())
+  texto            String
+  documentosLeidos Int      @default(0)
+  duracionMs       Int      @default(0)
+  error            String?
+  createdAt        DateTime @default(now())
+
+  usuarioId  String
+  usuario    User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  conexionId String
+  conexion   Conexion @relation(fields: [conexionId], references: [id], onDelete: Cascade)
+
+  @@index([conexionId, createdAt])
+  @@map("historial_consulta")
+}
+
+/// Registro de toda escritura hecha en una conexión (obligatorio en PRODUCCION).
+model Auditoria {
+  id                  String   @id @default(cuid())
+  accion              String
+  consulta            String
+  documentosAfectados Json
+  createdAt           DateTime @default(now())
+
+  usuarioId  String
+  usuario    User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  conexionId String
+  conexion   Conexion @relation(fields: [conexionId], references: [id], onDelete: Cascade)
+
+  @@index([conexionId, createdAt])
+  @@map("auditoria")
+}

@@ -1,0 +1,27 @@
+# Entorno local de desarrollo: PostgreSQL + emulador de Firestore.
+# La app se ejecuta fuera de Docker con `npm run dev`.
+#   docker compose up -d
+#   npm run db:deploy
+#   npm run dev
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: firestore_sql
+      POSTGRES_PASSWORD: firestore_sql
+      POSTGRES_DB: firestore_sql
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+
+  emulador:
+    build: ./docker/emulador
+    ports:
+      # Solo en tu máquina (127.0.0.1). En el VPS no se publica ningún puerto.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./.datos-emulador:/emulador/datos
+
+volumes:
+  postgres:
