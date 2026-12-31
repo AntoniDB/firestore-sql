@@ -23,6 +23,7 @@ Cliente web tipo DataGrip para Firestore, de un solo usuario, con un lenguaje SQ
 | Arranque local, scripts, migraciones | `docs/desarrollo.md` |
 | Coolify, Cloudflare Access | `docs/despliegue.md` |
 | Qué sigue | `docs/plan-fases.md` |
+| Dónde quedó el proyecto (pausado) | `docs/estado-proyecto.md` |
 | Por qué se eligió algo | `docs/decisiones.md` |
 
 ## Idioma y nombres
