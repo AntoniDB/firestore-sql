@@ -43,6 +43,7 @@ Detalle en [docs/desarrollo.md](docs/desarrollo.md).
 - [Seguridad](docs/seguridad.md): autenticación, server actions y credenciales.
 - [Desarrollo](docs/desarrollo.md): entorno local, scripts y migraciones.
 - [Despliegue](docs/despliegue.md): Coolify y Cloudflare Access.
+- [Estado del proyecto (en pausa) y cómo retomarlo](docs/estado-proyecto.md).
 - [Plan por fases](docs/plan-fases.md) y [registro de decisiones](docs/decisiones.md).
 
 Para agentes de código: [AGENTS.md](AGENTS.md) y [CLAUDE.md](CLAUDE.md).
